@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HeyStena — Community Stats</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg:           #0a0a12;
+  --panel:        rgba(47, 53, 93, 0.4);
+  --border:       rgba(61, 67, 114, 0.5);
+  --accent:       #9da8ff;
+  --accent-soft:  #c9a9ff;
+  --highlight:    #ffb7d5;
+  --gold:         #ffd700;
+  --text:         #f4f6ff;
+  --subtext:      #cfd6ff;
+  --muted:        rgba(207, 214, 255, 0.4);
+  --success:      #4ade80;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 0;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* ── Background grain texture ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse at 20% 20%, rgba(157, 168, 255, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(201, 169, 255, 0.06) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+/* ── Header ── */
+.header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.header-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--accent);
+  opacity: 0.7;
+  margin-bottom: 12px;
+}
+
+.header h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 52px;
+  letter-spacing: 4px;
+  color: var(--text);
+  line-height: 1;
+}
+
+.header h1 span {
+  color: var(--accent);
+}
+
+.header-sub {
+  font-size: 14px;
+  color: var(--subtext);
+  margin-top: 10px;
+  opacity: 0.7;
+}
+
+.last-updated {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 8px;
+  letter-spacing: 1px;
+}
+
+/* ── Section headers ── */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.section-header h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 24px;
+  letter-spacing: 3px;
+  color: var(--subtext);
+}
+
+.section-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── Cards ── */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  backdrop-filter: blur(12px);
+  margin-bottom: 12px;
+}
+
+/* ── Leaderboard ── */
+.leaderboard-section { margin-bottom: 48px; }
+
+.leaderboard-entry {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 8px;
+  transition: border-color 0.2s;
+}
+
+.leaderboard-entry:hover {
+  border-color: var(--accent);
+}
+
+.leaderboard-entry.rank-1 {
+  border-color: var(--gold);
+  background: rgba(255, 215, 0, 0.05);
+}
+
+.leaderboard-entry.rank-2 {
+  border-color: #c0c0c0;
+  background: rgba(192, 192, 192, 0.05);
+}
+
+.leaderboard-entry.rank-3 {
+  border-color: #cd7f32;
+  background: rgba(205, 127, 50, 0.05);
+}
+
+.rank-number {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px;
+  width: 32px;
+  text-align: center;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.rank-1 .rank-number { color: var(--gold); }
+.rank-2 .rank-number { color: #c0c0c0; }
+.rank-3 .rank-number { color: #cd7f32; }
+
+.viewer-info { flex: 1; min-width: 0; }
+
+.viewer-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewer-title {
+  font-size: 12px;
+  color: var(--accent);
+  margin-top: 2px;
+}
+
+.viewer-stats {
+  display: flex;
+  gap: 20px;
+  flex-shrink: 0;
+}
+
+.stat-item {
+  text-align: right;
+}
+
+.stat-value {
+  font-family: 'DM Mono', monospace;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.stat-label {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.xp-bar-container {
+  width: 80px;
+  flex-shrink: 0;
+}
+
+.xp-bar-track {
+  height: 4px;
+  background: rgba(68, 74, 120, 0.6);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.xp-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.6s ease;
+}
+
+/* ── Buddy Groups ── */
+.buddy-section { margin-bottom: 48px; }
+
+.buddy-group {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 8px;
+}
+
+.buddy-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.buddy-group-id {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+.buddy-group-time {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.buddy-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.buddy-member {
+  background: rgba(157, 168, 255, 0.1);
+  border: 1px solid rgba(157, 168, 255, 0.2);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* ── Milestones ── */
+.milestone-section { margin-bottom: 48px; }
+
+.milestone-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.milestone-item {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  opacity: 0.4;
+  transition: all 0.3s;
+}
+
+.milestone-item.reached {
+  opacity: 1;
+  border-color: var(--accent);
+  background: rgba(157, 168, 255, 0.08);
+}
+
+.milestone-item.reached.gold {
+  border-color: var(--gold);
+  background: rgba(255, 215, 0, 0.05);
+}
+
+.milestone-number {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+
+.milestone-item.gold .milestone-number { color: var(--gold); }
+
+.milestone-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.milestone-item.reached .milestone-label { color: var(--subtext); }
+
+.milestone-check {
+  font-size: 18px;
+  margin-bottom: 6px;
+  display: block;
+}
+
+/* ── Total counter ── */
+.total-counter {
+  text-align: center;
+  padding: 32px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin-bottom: 48px;
+}
+
+.total-number {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 72px;
+  letter-spacing: 4px;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.total-label {
+  font-size: 13px;
+  color: var(--subtext);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 8px;
+}
+
+/* ── Empty state ── */
+.empty-state {
+  text-align: center;
+  padding: 32px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ── Loading ── */
+.loading {
+  text-align: center;
+  padding: 60px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.loading::after {
+  content: '';
+  display: inline-block;
+  animation: dots 1.5s infinite;
+}
+
+@keyframes dots {
+  0%   { content: '.'; }
+  33%  { content: '..'; }
+  66%  { content: '...'; }
+  100% { content: ''; }
+}
+
+/* ── Refresh button ── */
+.refresh-btn {
+  display: block;
+  margin: 0 auto 40px;
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  letter-spacing: 1px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.refresh-btn:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* ── Footer ── */
+.footer {
+  text-align: center;
+  padding: 32px 0 20px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.footer a {
+  color: var(--accent);
+  text-decoration: none;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-tag">twitch.tv/heystena</div>
+    <h1>COMMUNITY <span>STATS</span></h1>
+    <div class="header-sub">soft grind hours 🌿 — live leaderboard & accountability groups</div>
+    <div class="last-updated" id="last-updated">Loading...</div>
+  </div>
+
+  <button class="refresh-btn" onclick="loadAll()">↻ Refresh</button>
+
+  <!-- Total Tasks Counter -->
+  <div class="total-counter">
+    <div class="total-number" id="total-tasks">—</div>
+    <div class="total-label">Total Community Tasks Completed</div>
+  </div>
+
+  <!-- Leaderboard -->
+  <div class="leaderboard-section">
+    <div class="section-header">
+      <h2>Leaderboard</h2>
+      <div class="section-line"></div>
+    </div>
+    <div id="leaderboard-list"><div class="loading">Loading</div></div>
+  </div>
+
+  <!-- Active Buddy Groups -->
+  <div class="buddy-section">
+    <div class="section-header">
+      <h2>Accountability Groups</h2>
+      <div class="section-line"></div>
+    </div>
+    <div id="buddy-list"><div class="loading">Loading</div></div>
+  </div>
+
+  <!-- Milestones -->
+  <div class="milestone-section">
+    <div class="section-header">
+      <h2>Community Milestones</h2>
+      <div class="section-line"></div>
+    </div>
+    <div class="milestone-grid" id="milestone-grid"></div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <a href="https://twitch.tv/heystena" target="_blank">twitch.tv/heystena</a>
+    &nbsp;·&nbsp; soft grind hours 🌿 &nbsp;·&nbsp; 9 sessions · 45/15 pomodoro
+  </div>
+
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// ─── FIREBASE CONFIG ─── REPLACE WITH YOUR OWN ───────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyC9n0RXrpDke61jpgkYLWreGcxbQhw5dlk",
+  authDomain: "coworkstream-7edf9.firebaseapp.com",
+  projectId: "coworkstream-7edf9",
+  storageBucket: "coworkstream-7edf9.firebasestorage.app",
+  messagingSenderId: "532184958353",
+  appId: "1:532184958353:web:f7956fefce51c5aba78630"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ─── TITLE SYSTEM ─────────────────────────────────────────────────────────────
+const TITLES = [
+  { min: 0,   title: "Newcomer",     badge: "🌱" },
+  { min: 5,   title: "Focused",      badge: "📚" },
+  { min: 15,  title: "Grinder",      badge: "⚡" },
+  { min: 30,  title: "Scholar",      badge: "🎯" },
+  { min: 50,  title: "Flow State",   badge: "🌊" },
+  { min: 75,  title: "Veteran",      badge: "🔥" },
+  { min: 100, title: "Elite",        badge: "💎" },
+  { min: 150, title: "Legendary",    badge: "👑" },
+  { min: 200, title: "Immortal",     badge: "🏆" },
+  { min: 300, title: "Hall of Fame", badge: "✨" }
+];
+
+const MILESTONES_LIST = [
+  { value: 100,  label: "Century",    gold: false },
+  { value: 250,  label: "Quarter K",  gold: false },
+  { value: 500,  label: "Half K",     gold: false },
+  { value: 1000, label: "1K Club",    gold: true  },
+  { value: 2500, label: "Legendary",  gold: true  },
+  { value: 5000, label: "Immortal",   gold: true  }
+];
+
+function getTitle(tasksCompleted) {
+  let current = TITLES[0];
+  for (const t of TITLES) {
+    if (tasksCompleted >= t.min) current = t;
+  }
+  return current;
+}
+
+function getNextTitle(tasksCompleted) {
+  return TITLES.find(t => t.min > tasksCompleted) || null;
+}
+
+function getBarPct(tasksCompleted) {
+  const curr = getTitle(tasksCompleted);
+  const next = getNextTitle(tasksCompleted);
+  if (!next) return 100;
+  const range    = next.min - curr.min;
+  const progress = tasksCompleted - curr.min;
+  return Math.min((progress / range) * 100, 100);
+}
+
+function formatTime(ts) {
+  if (!ts) return "Unknown";
+  const d = new Date(ts);
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+// ─── LOAD LEADERBOARD ─────────────────────────────────────────────────────────
+async function loadLeaderboard() {
+  const snap = await db.collection("streamOverlay").doc("viewerXP").get();
+  const container = document.getElementById("leaderboard-list");
+
+  if (!snap.exists || !snap.data()) {
+    container.innerHTML = '<div class="empty-state">No data yet — complete tasks to appear on the leaderboard! 💜</div>';
+    return 0;
+  }
+
+  const data    = snap.data();
+  const viewers = Object.entries(data)
+    .map(([nick, v]) => ({ nick, ...v }))
+    .sort((a, b) => (b.tasksCompleted || 0) - (a.tasksCompleted || 0))
+    .slice(0, 20);
+
+  if (viewers.length === 0) {
+    container.innerHTML = '<div class="empty-state">No data yet — complete tasks to appear on the leaderboard! 💜</div>';
+    return 0;
+  }
+
+  const totalDone = viewers.reduce((sum, v) => sum + (v.tasksCompleted || 0), 0);
+
+  container.innerHTML = viewers.map((v, i) => {
+    const rank     = i + 1;
+    const t        = getTitle(v.tasksCompleted || 0);
+    const pct      = getBarPct(v.tasksCompleted || 0);
+    const rankClass = rank <= 3 ? `rank-${rank}` : '';
+    const medal    = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+
+    return `
+      <div class="leaderboard-entry ${rankClass}">
+        <div class="rank-number">${medal}</div>
+        <div class="viewer-info">
+          <div class="viewer-name">${v.displayName || v.nick}</div>
+          <div class="viewer-title">${t.badge} ${t.title}</div>
+        </div>
+        <div class="xp-bar-container">
+          <div style="font-size:10px;color:var(--muted);text-align:right;letter-spacing:1px;">PROGRESS</div>
+          <div class="xp-bar-track">
+            <div class="xp-bar-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+        <div class="viewer-stats">
+          <div class="stat-item">
+            <div class="stat-value">${v.tasksCompleted || 0}</div>
+            <div class="stat-label">Tasks</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">${v.xp || 0}</div>
+            <div class="stat-label">XP</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return totalDone;
+}
+
+// ─── LOAD BUDDY GROUPS ────────────────────────────────────────────────────────
+async function loadBuddyGroups() {
+  const snap      = await db.collection("streamOverlay").doc("buddyGroups").get();
+  const container = document.getElementById("buddy-list");
+
+  if (!snap.exists) {
+    container.innerHTML = '<div class="empty-state">No active accountability groups right now. Type !buddy @friend in chat to form one! 💜</div>';
+    return;
+  }
+
+  const groups = (snap.data().groups || []).filter(g => g.members.length > 1);
+
+  if (groups.length === 0) {
+    container.innerHTML = '<div class="empty-state">No active accountability groups right now. Type !buddy @friend in chat to form one! 💜</div>';
+    return;
+  }
+
+  container.innerHTML = groups.map((g, i) => `
+    <div class="buddy-group">
+      <div class="buddy-group-header">
+        <div class="buddy-group-id">${g.topic ? g.topic.toUpperCase() : `GROUP ${String(i + 1).padStart(2, '0')}`}</div>
+        <div class="buddy-group-time">Formed ${formatTime(g.formed ? new Date(g.formed).getTime() : null)}</div>
+      </div>
+      <div class="buddy-members">
+        ${g.members.map(m => `<div class="buddy-member">@${m}</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── LOAD MILESTONES ──────────────────────────────────────────────────────────
+async function loadMilestones(totalTasks) {
+  const snap    = await db.collection("streamOverlay").doc("milestones").get();
+  const reached = snap.exists ? (snap.data().reached || []) : [];
+  const grid    = document.getElementById("milestone-grid");
+
+  grid.innerHTML = MILESTONES_LIST.map(m => {
+    const isReached = reached.includes(m.value) || totalTasks >= m.value;
+    const goldClass = m.gold && isReached ? 'gold' : '';
+    const emoji     = isReached ? '✅' : '🔒';
+
+    return `
+      <div class="milestone-item ${isReached ? 'reached' : ''} ${goldClass}">
+        <span class="milestone-check">${emoji}</span>
+        <div class="milestone-number">${m.value.toLocaleString()}</div>
+        <div class="milestone-label">${m.label}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ─── LOAD TOTAL TASKS ─────────────────────────────────────────────────────────
+async function loadTotalTasks() {
+  const [communitySnap, myListSnap] = await Promise.all([
+    db.collection("streamOverlay").doc("communityTasks").get(),
+    db.collection("streamOverlay").doc("myList").get()
+  ]);
+
+  let total = 0;
+
+  if (communitySnap.exists) {
+    Object.values(communitySnap.data().lists || {}).forEach(list => {
+      total += (list.tasks || []).filter(t => t.done).length;
+    });
+  }
+
+  if (myListSnap.exists) {
+    Object.values(myListSnap.data().lists || {}).forEach(list => {
+      total += (list.tasks || []).filter(t => t.done).length;
+    });
+  }
+
+  return total;
+}
+
+// ─── LOAD ALL ─────────────────────────────────────────────────────────────────
+async function loadAll() {
+  document.getElementById("last-updated").innerText = "Refreshing...";
+  document.getElementById("leaderboard-list").innerHTML = '<div class="loading">Loading</div>';
+  document.getElementById("buddy-list").innerHTML      = '<div class="loading">Loading</div>';
+
+  try {
+    const [leaderTotal, totalFromDocs] = await Promise.all([
+      loadLeaderboard(),
+      loadTotalTasks()
+    ]);
+
+    const totalTasks = Math.max(leaderTotal, totalFromDocs);
+    document.getElementById("total-tasks").innerText = totalTasks.toLocaleString();
+
+    await Promise.all([
+      loadBuddyGroups(),
+      loadMilestones(totalTasks)
+    ]);
+
+    const now = new Date();
+    document.getElementById("last-updated").innerText =
+      `Last updated: ${now.toLocaleDateString("en-US", { month: "short", day: "numeric" })} at ${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+
+  } catch(e) {
+    console.error("Load error:", e);
+    document.getElementById("last-updated").innerText = "Error loading data — try refreshing";
+  }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+loadAll();
+
+// Auto refresh every 2 minutes
+setInterval(loadAll, 120000);
+</script>
+
+</body>
+</html>
