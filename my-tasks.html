@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My tasks — HeyStena</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg:          #0a0a12;
+  --panel:       rgba(47, 53, 93, 0.4);
+  --border:      rgba(61, 67, 114, 0.5);
+  --accent:      #9da8ff;
+  --accent-soft: #c9a9ff;
+  --highlight:   #ffb7d5;
+  --text:        #f4f6ff;
+  --subtext:     #cfd6ff;
+  --muted:       rgba(207, 214, 255, 0.55);
+  --success:     #4ade80;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse at 20% 20%, rgba(157, 168, 255, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(201, 169, 255, 0.06) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 36px 18px 48px;
+}
+
+/* ── Header ── */
+.header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.header-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--accent);
+  opacity: 0.8;
+  margin-bottom: 10px;
+}
+
+.header h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(36px, 10vw, 52px);
+  letter-spacing: 3px;
+  line-height: 1;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 10px;
+  letter-spacing: 0.5px;
+}
+
+.status .dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  margin-right: 6px;
+}
+
+.status.off .dot { background: var(--highlight); }
+
+/* ── Summary ── */
+.summary {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 24px;
+  margin-bottom: 28px;
+  backdrop-filter: blur(12px);
+}
+
+.summary-top {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.count {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 54px;
+  line-height: 1;
+}
+
+.count small {
+  font-size: 28px;
+  color: var(--muted);
+}
+
+.summary-label {
+  font-size: 15px;
+  color: var(--subtext);
+}
+
+.bar-track {
+  height: 6px;
+  background: rgba(68, 74, 120, 0.6);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 14px;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+  border-radius: 999px;
+  transition: width 0.6s ease;
+}
+
+.summary.complete .bar-fill { background: var(--success); }
+
+/* ── Task groups ── */
+.group { margin-bottom: 26px; }
+
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.group-header h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 3px;
+  font-weight: 400;
+  color: var(--subtext);
+  overflow-wrap: anywhere;
+}
+
+.group-header.tagged h2 { color: var(--highlight); }
+
+.group-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+
+.mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  flex-shrink: 0;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0a0a12;
+}
+
+.task.done .mark {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.task-text {
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.task.done .task-text {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* ── Messages ── */
+.message {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 24px;
+  text-align: center;
+  line-height: 1.6;
+  color: var(--subtext);
+}
+
+.message strong { color: var(--text); }
+
+.message code {
+  font-family: 'DM Mono', monospace;
+  font-size: 14px;
+  color: var(--accent);
+  background: rgba(157, 168, 255, 0.1);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.footer {
+  text-align: center;
+  margin-top: 36px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.footer a { color: var(--accent); text-decoration: none; }
+.footer a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-fill { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<main class="container">
+
+  <header class="header">
+    <div class="header-tag">twitch.tv/heystena</div>
+    <h1 id="page-title">Your tasks</h1>
+    <div class="status" id="status"><span class="dot"></span>Connecting…</div>
+  </header>
+
+  <section class="summary" id="summary" hidden>
+    <div class="summary-top">
+      <div class="count"><span id="done-count">0</span> <small>/ <span id="total-count">0</span></small></div>
+      <div class="summary-label" id="summary-label">tasks done</div>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
+  </section>
+
+  <div id="groups"></div>
+  <div class="message" id="message" hidden></div>
+
+  <footer class="footer">
+    <a href="https://twitch.tv/heystena" target="_blank" rel="noopener">twitch.tv/heystena</a>
+    &nbsp;·&nbsp; soft grind hours 🌿 &nbsp;·&nbsp; updates automatically
+  </footer>
+
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// ─── FIREBASE CONFIG ─── COPY THE SAME BLOCK FROM YOUR LIVE leaderboard-panel.html ───
+const firebaseConfig = {
+  apiKey: "AIzaSyC9n0RXrpDke61jpgkYLWreGcxbQhw5dlk",
+  authDomain: "coworkstream-7edf9.firebaseapp.com",
+  projectId: "coworkstream-7edf9",
+  storageBucket: "coworkstream-7edf9.firebasestorage.app",
+  messagingSenderId: "532184958353",
+  appId: "1:532184958353:web:f7956fefce51c5aba78630"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ─── WHO IS THIS PAGE FOR ─────────────────────────────────────────────────────
+// Link format: my-tasks.html?user=theirname
+const params = new URLSearchParams(window.location.search);
+const user = (params.get("user") || "")
+  .trim()
+  .replace(/^@/, "")
+  .toLowerCase()
+  .replace(/[^a-z0-9_]/g, "")
+  .slice(0, 25);
+
+const $ = id => document.getElementById(id);
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function showMessage(html) {
+  $("message").innerHTML = html;
+  $("message").hidden    = false;
+  $("summary").hidden    = true;
+  $("groups").innerHTML  = "";
+}
+
+function setStatus(live) {
+  const el = $("status");
+  el.className = "status" + (live ? "" : " off");
+  if (live) {
+    const t = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    el.innerHTML = `<span class="dot"></span>Live · updated ${t}`;
+  } else {
+    el.innerHTML = `<span class="dot"></span>Offline`;
+  }
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function render(data) {
+  const mine = [];
+  Object.values(data.lists || {}).forEach(list => {
+    (list.tasks || []).forEach(t => {
+      if ((t.owner || "").toLowerCase() === user) mine.push(t);
+    });
+  });
+
+  const name = (mine.find(t => t.ownerDisplay) || {}).ownerDisplay || user;
+  $("page-title").textContent = `${name}'s tasks`;
+  document.title = `${name}'s tasks — HeyStena`;
+
+  if (mine.length === 0) {
+    showMessage(`<strong>No tasks yet for ${esc(name)}.</strong><br>Add one in chat with <code>!add your task</code> and it will show up here.`);
+    return;
+  }
+
+  $("message").hidden = true;
+
+  const done = mine.filter(t => t.done).length;
+  const all  = done === mine.length;
+  $("done-count").textContent    = done;
+  $("total-count").textContent   = mine.length;
+  $("bar-fill").style.width      = Math.round((done / mine.length) * 100) + "%";
+  $("summary").classList.toggle("complete", all);
+  $("summary-label").textContent = all ? "all done — nice work" : "tasks done";
+  $("summary").hidden = false;
+
+  // Group by accountability tag: untagged first, then tags A–Z
+  const groups = new Map();
+  mine.forEach(t => {
+    const key = t.groupTag || "";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(t);
+  });
+  const keys = [...groups.keys()].sort((a, b) =>
+    a === "" ? -1 : b === "" ? 1 : a.localeCompare(b));
+  const hasTagged = keys.some(k => k !== "");
+
+  $("groups").innerHTML = keys.map(key => {
+    const tasks   = groups.get(key);
+    const ordered = [...tasks.filter(t => !t.done), ...tasks.filter(t => t.done)];
+    const title   = key === "" ? (hasTagged ? "Tasks" : "") : `# ${esc(key)}`;
+    const header  = title
+      ? `<div class="group-header${key ? " tagged" : ""}"><h2>${title}</h2><div class="group-line"></div></div>`
+      : "";
+    const rows = ordered.map(t => `
+      <div class="task ${t.done ? "done" : ""}">
+        <div class="mark" role="img" aria-label="${t.done ? "done" : "not done yet"}">${t.done ? "✓" : ""}</div>
+        <div class="task-text">${esc(t.t || "")}</div>
+      </div>`).join("");
+    return `<section class="group">${header}${rows}</section>`;
+  }).join("");
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+if (!user) {
+  setStatus(false);
+  $("status").innerHTML = `<span class="dot"></span>Not connected`;
+  showMessage(`<strong>This link is missing a name.</strong><br>Type <code>!mytasks</code> in chat to get your personal link.`);
+} else {
+  db.collection("streamOverlay").doc("communityTasks").onSnapshot(
+    snap => {
+      setStatus(true);
+      render(snap.exists ? snap.data() : {});
+    },
+    err => {
+      console.error("Listener error:", err);
+      setStatus(false);
+      showMessage(`<strong>Can't load tasks right now.</strong><br>Check your connection and refresh the page.`);
+    }
+  );
+}
+</script>
+
+</body>
+</html>
