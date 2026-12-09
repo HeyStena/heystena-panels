@@ -209,6 +209,100 @@ body::before {
   text-decoration: line-through;
 }
 
+/* ── My groups ── */
+.section-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin: -4px 0 16px;
+}
+
+.buddy-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 18px 6px;
+  margin-bottom: 16px;
+}
+
+.buddy-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.buddy-card-head h3 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 3px;
+  font-weight: 400;
+  color: var(--highlight);
+  overflow-wrap: anywhere;
+}
+
+.buddy-progress,
+.buddy-count {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.buddy-member {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.buddy-member-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.buddy-name {
+  font-weight: 600;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.buddy-task {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 5px 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.buddy-task .mark {
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.buddy-task.done .mark {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.buddy-task.done .t {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.buddy-task .t { overflow-wrap: anywhere; }
+
+.buddy-empty,
+.buddy-note {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.buddy-note { padding: 0 0 14px; }
+
 /* ── Messages ── */
 .message {
   background: var(--panel);
@@ -266,6 +360,7 @@ body::before {
 
   <div id="groups"></div>
   <div class="message" id="message" hidden></div>
+  <section id="buddies" hidden></section>
 
   <footer class="footer">
     <a href="https://twitch.tv/heystena" target="_blank" rel="noopener">twitch.tv/heystena</a>
@@ -329,15 +424,16 @@ function setStatus(live) {
   }
 }
 
-// ─── RENDER ───────────────────────────────────────────────────────────────────
-function render(data) {
-  const mine = [];
-  Object.values(data.lists || {}).forEach(list => {
-    (list.tasks || []).forEach(t => {
-      if ((t.owner || "").toLowerCase() === user) mine.push(t);
-    });
-  });
+// ─── LATEST DATA FROM FIREBASE ────────────────────────────────────────────────
+let tasksData  = null;   // streamOverlay/communityTasks
+let groupsData = null;   // streamOverlay/buddyGroups
 
+function sameTopic(tag, topic) {
+  return !!tag && !!topic && String(tag).toLowerCase() === String(topic).toLowerCase();
+}
+
+// ─── MY OWN TASKS ─────────────────────────────────────────────────────────────
+function renderMine(mine) {
   const name = (mine.find(t => t.ownerDisplay) || {}).ownerDisplay || user;
   $("page-title").textContent = `${name}'s tasks`;
   document.title = `${name}'s tasks — HeyStena`;
@@ -385,6 +481,77 @@ function render(data) {
   }).join("");
 }
 
+// ─── MY GROUPS (read-only view of what my buddies are working on) ─────────────
+function renderBuddies(all) {
+  const el = $("buddies");
+  const groups = ((groupsData && groupsData.groups) || []).filter(g =>
+    Array.isArray(g.members) && g.members.length > 1 && g.members.includes(user));
+
+  if (groups.length === 0) { el.hidden = true; el.innerHTML = ""; return; }
+
+  // best display name for each person, taken from their tasks
+  const names = {};
+  all.forEach(t => {
+    if (t.owner && t.ownerDisplay) names[String(t.owner).toLowerCase()] = t.ownerDisplay;
+  });
+  const nameOf = login => names[login] || login;
+
+  // A–Z by topic, groups without a topic last
+  groups.sort((a, b) => !a.topic ? 1 : !b.topic ? -1 : a.topic.localeCompare(b.topic));
+
+  const cards = groups.map(g => {
+    // you first, then everyone else A–Z
+    const members = [...g.members].sort((a, b) => a === user ? -1 : b === user ? 1 : a.localeCompare(b));
+
+    if (!g.topic) {
+      return `<div class="buddy-card">
+        <div class="buddy-card-head"><h3>No topic yet</h3></div>
+        <div class="buddy-note">${members.map(m => esc(nameOf(m))).join(", ")}. This group has no topic name, so tasks can't be tagged to it.</div>
+      </div>`;
+    }
+
+    // tasks tagged with this topic, but only from people actually in THIS group
+    const tagged = all.filter(t =>
+      sameTopic(t.groupTag, g.topic) && members.includes(String(t.owner || "").toLowerCase()));
+    const done = tagged.filter(t => t.done).length;
+
+    const memberBlocks = members.map(m => {
+      const theirs  = tagged.filter(t => String(t.owner || "").toLowerCase() === m);
+      const ordered = [...theirs.filter(t => !t.done), ...theirs.filter(t => t.done)];
+      const d       = theirs.filter(t => t.done).length;
+      const rows = ordered.map(t => `
+        <div class="buddy-task ${t.done ? "done" : ""}">
+          <div class="mark" role="img" aria-label="${t.done ? "done" : "not done yet"}">${t.done ? "✓" : ""}</div>
+          <span class="t">${esc(t.t || "")}</span>
+        </div>`).join("") || `<div class="buddy-empty">No tasks yet</div>`;
+      return `<div class="buddy-member">
+        <div class="buddy-member-head">
+          <span class="buddy-name">${esc(nameOf(m))}${m === user ? " (you)" : ""}</span>
+          ${theirs.length ? `<span class="buddy-count">${d}/${theirs.length}</span>` : ""}
+        </div>${rows}</div>`;
+    }).join("");
+
+    return `<div class="buddy-card">
+      <div class="buddy-card-head"><h3># ${esc(g.topic)}</h3>${tagged.length ? `<span class="buddy-progress">${done} / ${tagged.length} done</span>` : ""}</div>
+      ${memberBlocks}</div>`;
+  }).join("");
+
+  el.innerHTML = `<div class="group-header"><h2>My groups</h2><div class="group-line"></div></div>
+    <p class="section-note">Tasks your group members have tagged with the group's topic.</p>${cards}`;
+  el.hidden = false;
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function render() {
+  if (!tasksData) return;
+  const all = [];
+  Object.values(tasksData.lists || {}).forEach(list => {
+    (list.tasks || []).forEach(t => all.push(t));
+  });
+  renderMine(all.filter(t => String(t.owner || "").toLowerCase() === user));
+  renderBuddies(all);
+}
+
 // ─── INIT ─────────────────────────────────────────────────────────────────────
 if (!user) {
   setStatus(false);
@@ -394,12 +561,25 @@ if (!user) {
   db.collection("streamOverlay").doc("communityTasks").onSnapshot(
     snap => {
       setStatus(true);
-      render(snap.exists ? snap.data() : {});
+      tasksData = snap.exists ? snap.data() : {};
+      render();
     },
     err => {
       console.error("Listener error:", err);
       setStatus(false);
       showMessage(`<strong>Can't load tasks right now.</strong><br>Check your connection and refresh the page.`);
+    }
+  );
+
+  db.collection("streamOverlay").doc("buddyGroups").onSnapshot(
+    snap => {
+      groupsData = snap.exists ? snap.data() : {};
+      render();
+    },
+    err => {
+      console.error("Groups listener error:", err);
+      groupsData = null;
+      $("buddies").hidden = true;
     }
   );
 }
